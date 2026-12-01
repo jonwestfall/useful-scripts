@@ -311,6 +311,31 @@ export function isMarpDeck(md) {
   return !!fm && /^marp[ \t]*:[ \t]*(?:true|["']true["'])[ \t]*(?:#.*)?$/mi.test(fm[1]);
 }
 
+// Marp draws math with MathJax when a deck says `math: mathjax` (in its
+// front matter or a `<!-- math: mathjax -->` comment), whatever the renderer
+// was set up with - Marp's own directive, which Podium cannot override once
+// Marp has defined it. Podium's Marp bundle carries KaTeX only (MathJax is
+// several megabytes; see vendor-build/build-marp.mjs), so such a deck failed
+// to render at all: "Marp could not render this: C$.liteAdaptor is not a
+// function". KaTeX reads the same TeX, so the directive is turned into
+// `math: katex` before Marp sees the deck, and its math is drawn as any
+// other deck's is.
+const MATHJAX_LINE = /^(\s*\$?math\s*:\s*)(["']?)mathjax\2(\s*)$/gim;
+const MATHJAX_IN_COMMENT = /(^|\s)(\$?math\s*:\s*)(["']?)mathjax\3(?=\s|$)/gi;
+
+/** A deck's markdown with any `math: mathjax` directive asking for KaTeX instead. */
+export function mathjaxToKatex(md) {
+  const text = String(md ?? '');
+  if (!/mathjax/i.test(text)) return text;
+  let out = text;
+  const front = /^(---[ \t]*\r?\n)([\s\S]*?\r?\n)(---[ \t]*(?:\r?\n|$))/.exec(out);
+  if (front) {
+    const fixed = front[2].replace(MATHJAX_LINE, (m, head, q, tail) => `${head}${q}katex${q}${tail}`);
+    out = front[1] + fixed + front[3] + out.slice(front[0].length);
+  }
+  return out.replace(/<!--([\s\S]*?)-->/g, (m, body) => `<!--${body.replace(MATHJAX_IN_COMMENT, (x, lead, head, q) => `${lead}${head}${q}katex${q}`)}-->`);
+}
+
 export const ASSET_REF = /asset:([\w-]{1,64})/g;
 export function assetRefsIn(md) {
   return [...new Set(Array.from(String(md ?? '').matchAll(ASSET_REF), (m) => m[1]))];

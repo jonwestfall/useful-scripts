@@ -363,6 +363,14 @@ const mathFonts = (page) => page.waitForFunction(() => {
 }, null, { timeout: 15000 }).then(() => true, () => false);
 ok('the projector has KaTeX\'s fonts, from Podium itself', await mathFonts(display));
 ok('and so does the controller', await mathFonts(control));
+// A deck that asks for MathJax (`math: mathjax`) failed to render at all -
+// "C$.liteAdaptor is not a function" in the deck editor - since Podium's Marp
+// carries KaTeX only. It is drawn with KaTeX instead.
+ok('a deck asking for math: mathjax renders, its math drawn with KaTeX', await display.evaluate(async () => {
+  const { render } = await import('/assets/js/deck.js');
+  const r = await render('---\nmarp: true\nmath: mathjax\n---\n\n# Mass\n\n$E = mc^2$\n', 'mathjax-deck-check');
+  return r.html.includes('class="katex');
+}).catch(() => false));
 // The theme's "Helvetica Neue", Arial was Helvetica Neue on an iPad and Arial
 // on a Windows projector: the iPad wrapped a table more, and ink drawn under
 // a line there landed on empty space on the wall. Both now lay the slide out

@@ -25,7 +25,10 @@ copies instead of adding their ES module builds beside them; that costs about
 Two things are trimmed to keep it near a megabyte instead of four:
 
 - **MathJax is stubbed.** Podium renders math with KaTeX, which is bundled. A deck
-  that asks for `math: mathjax` in its front matter will throw a clear error.
+  that asks for `math: mathjax` (in its front matter or a directive comment) is
+  drawn with KaTeX anyway: `mathjaxToKatex` in `assets/js/deck-source.js` turns
+  the directive into `math: katex` before Marp sees it, since reaching the stub
+  fails the whole render ("C$.liteAdaptor is not a function").
 - **highlight.js keeps ~40 languages** instead of ~190. The list is at the top of
   `build-marp.mjs`; add to it and rebuild if you need another. An unlisted language
   renders as plain unhighlighted code.

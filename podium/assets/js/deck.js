@@ -8,7 +8,7 @@
 // The Marp bundle is ~1 MB and is only fetched the first time a deck is used;
 // Mermaid's (for diagrams, see deck-mermaid.js) only by a deck with a diagram.
 
-import { PODIUM_DIRECTIVES, MERMAID_DIRECTIVE, parseDeck, ASSET_REF } from './deck-source.js';
+import { PODIUM_DIRECTIVES, MERMAID_DIRECTIVE, parseDeck, ASSET_REF, mathjaxToKatex } from './deck-source.js';
 import { drawDiagrams, DIAGRAM_CSS } from './deck-mermaid.js';
 import { drawQrCodes, QR_CSS } from './deck-qr.js';
 import { MATH_FONT_DIR, installMathFonts } from './math-fonts.js';
@@ -1028,7 +1028,9 @@ export async function parse(source, id) {
 
 async function parseNow(source, key) {
   const marp = await createMarp();
-  const { html, css, comments } = marp.render(source.includes('asset:') ? source.replace(ASSET_REF, BLANK) : source);
+  // `math: mathjax` asks for a renderer Podium does not ship (see mathjaxToKatex).
+  const drawn = mathjaxToKatex(source);
+  const { html, css, comments } = marp.render(drawn.includes('asset:') ? drawn.replace(ASSET_REF, BLANK) : drawn);
 
   // Parse once, mutate in place to mark fragments, then re-serialize. Marp's
   // html is one wrapping <div class="marpit"> holding every slide's <svg>.
