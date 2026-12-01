@@ -11,7 +11,7 @@ import {
   parseDeck, serializeDeck, moveSlide, duplicateSlide, deleteSlide, insertSlide,
   setSlideDirective, setSlideBuild, setSlideNotes, setFrontMatter, slideAt, checkDeck, commentsIn,
   setSlideVideo, parseTimecode, formatTimecode, PODIUM_DIRECTIVES, mermaidFences, MERMAID_THEMES,
-  pictureAt, pictureTag, columnsMarkdown, withSlideClass, COLUMN_LAYOUTS,
+  pictureAt, pictureTag, columnsMarkdown, withSlideClass, COLUMN_LAYOUTS, mathjaxToKatex,
 } from '../assets/js/deck-source.js';
 import { deckLocation, markMermaidTheme, COLUMNS_CSS } from '../assets/js/deck.js';
 
@@ -332,6 +332,23 @@ console.log('-- diagrams (Issue #235) --');
   chk('taking columns away leaves the rest', withSlideClass('lead columns', 'columns', false) === 'lead');
   chk('and nothing left is no class at all', withSlideClass('columns', 'columns', false) === null && withSlideClass('', 'columns', false) === null);
   chk('the columns CSS covers both slide classes', /columns:\s*2/.test(COLUMNS_CSS) && /columns:\s*3/.test(COLUMNS_CSS));
+}
+
+// `math: mathjax` asks Marp for MathJax, which Podium's bundle does not carry:
+// the deck failed with "C$.liteAdaptor is not a function". KaTeX instead.
+{
+  console.log('\n-- math: mathjax --');
+  chk('in the front matter, it becomes katex',
+    mathjaxToKatex('---\nmarp: true\nmath: mathjax\n---\n\n# A\n') === '---\nmarp: true\nmath: katex\n---\n\n# A\n');
+  chk('quoted, with spaces, or as $math', mathjaxToKatex('---\nmath:  "mathjax"  \n$math: mathjax\n---\n')
+    === '---\nmath:  "katex"  \n$math: katex\n---\n');
+  chk('in a directive comment', mathjaxToKatex('# A\n\n<!-- math: mathjax -->\n') === '# A\n\n<!-- math: katex -->\n');
+  chk('in a comment with other directives', mathjaxToKatex('<!--\ntheme: gaia\nmath: mathjax\n-->') === '<!--\ntheme: gaia\nmath: katex\n-->');
+  chk('but not in what a slide says', mathjaxToKatex('---\nmarp: true\n---\n\nmath: mathjax is what we used before\n')
+    === '---\nmarp: true\n---\n\nmath: mathjax is what we used before\n');
+  chk('nor a different directive that mentions it', mathjaxToKatex('---\ntitle: mathjax notes\n---\n') === '---\ntitle: mathjax notes\n---\n');
+  chk('a deck asking for katex, or nothing, is as it was',
+    mathjaxToKatex('---\nmath: katex\n---\n$x$') === '---\nmath: katex\n---\n$x$' && mathjaxToKatex('# A') === '# A');
 }
 
 if (!ok) process.exit(1);
