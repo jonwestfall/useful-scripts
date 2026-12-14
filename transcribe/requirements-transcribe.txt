@@ -1,0 +1,4 @@
+# Verified against upstream release information on 2026-12-14.
+# Faster-Whisper 1.2.1 calls an argument removed in PyAV 19.
+faster-whisper==1.2.1
+av>=11,<19
